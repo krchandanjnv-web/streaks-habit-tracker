@@ -147,6 +147,7 @@ async function registerDevice() {
 // ─── FIRESTORE SUBSCRIPTIONS ─────────────────────────────────────────────────
 function subscribeData() {
   const uid = currentUser.uid;
+  console.log('Subscribing to data for user:', uid);
 
   // Load user settings
   db.collection('users').doc(uid).get().then(snap => {
@@ -157,12 +158,17 @@ function subscribeData() {
     } else {
       db.collection('users').doc(uid).set({ habitLimit: 10, createdAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
     }
-  });
+  }).catch(err => console.error('Error loading user settings:', err));
 
   // Habits real-time
   unsubHabits = db.collection('users').doc(uid).collection('habits').orderBy('createdAt').onSnapshot(snap => {
       habits = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderToday(); updateRing(); updateUserUI();
+    }, err => {
+      console.error('Error subscribing to habits:', err);
+      if (err.code === 'permission-denied') {
+        alert('Permission denied: Check Firebase security rules');
+      }
     });
 
   // Completions real-time
@@ -172,6 +178,8 @@ function subscribeData() {
       renderToday(); updateRing();
       if (document.getElementById('screen-stats').classList.contains('active')) renderStats();
       if (document.getElementById('screen-cal').classList.contains('active')) renderCal();
+    }, err => {
+      console.error('Error subscribing to completions:', err);
     });
 }
 
