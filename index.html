@@ -211,9 +211,10 @@ window.authSignup = async () => {
 window.authGoogle = async () => {
   try {
     const err = document.getElementById('auth-error');
-    err.textContent = 'Redirecting to Google…';
+    err.textContent = 'Opening Google sign-in…';
     err.style.color = 'var(--green)';
-    await auth.signInWithRedirect(googleProvider);
+    const result = await auth.signInWithPopup(googleProvider);
+    err.textContent = '';
   } catch(e) {
     const err = document.getElementById('auth-error');
     err.style.color = '';
@@ -221,18 +222,12 @@ window.authGoogle = async () => {
   }
 };
 
-// ── Handle Google redirect result on every page load ──────────────────────────
+// ── Handle Google redirect result (if using redirect method) ──────────────────
 auth.getRedirectResult().then(result => {
   // onAuthStateChanged handles everything after successful redirect
 }).catch(e => {
-  if (e && e.code && e.code !== 'auth/no-current-user') {
-    setTimeout(() => {
-      const el = document.getElementById('auth-error');
-      if (el) {
-        el.style.color = '';
-        el.textContent = e.message.replace('Firebase: ','').replace(/\(.*\)/,'');
-      }
-    }, 600);
+  if (e && e.code && e.code !== 'auth/no-current-user' && e.code !== 'auth/popup-closed-by-user') {
+    console.error('Redirect result error:', e);
   }
 });
 window.doSignOut = async () => {
